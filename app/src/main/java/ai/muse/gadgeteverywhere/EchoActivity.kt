@@ -44,6 +44,7 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
     private lateinit var transcript: TextView
     private lateinit var reply: TextView
     private lateinit var talk: Button
+    private lateinit var scroll: ScrollView
     private lateinit var soundButton: Button
     private var listening = false
     private var sending = false
@@ -123,7 +124,7 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
         clockRow.addView(TextClock(this).apply {
             format24Hour = "HH:mm"
             format12Hour = "h:mm"
-            textSize = 56f
+            textSize = 44f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             setTextColor(getColor(R.color.ink))
             includeFontPadding = false
@@ -157,10 +158,11 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
             setPadding(0, dp(8), 0, 0)
         }
         card.addView(reply)
-        side.addView(ScrollView(this).apply {
+        scroll = ScrollView(this).apply {
             isFillViewport = true
             addView(card)
-        }, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        side.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         talk = Button(this).apply {
             text = getString(R.string.echo_talk)
@@ -279,6 +281,7 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
             if (result.optBoolean("ok")) {
                 val answer = ChatClient.replyText(result).ifBlank { getString(R.string.chat_no_reply) }
                 reply.text = answer
+                scroll.post { scroll.fullScroll(android.view.View.FOCUS_DOWN) }
                 status.text = getString(R.string.echo_ready)
                 if (!speak(answer)) avatar.state = MuseAvatarView.State.IDLE
             } else {
