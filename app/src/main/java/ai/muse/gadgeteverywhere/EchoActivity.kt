@@ -12,6 +12,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.WindowManager
@@ -25,17 +26,19 @@ import java.util.Locale
 import ai.muse.gadgeteverywhere.Ui.dp
 
 /**
- * Echo fork home screen: big clock, one talk button, reply underneath.
- * Tap to talk; recognition uses the online engine (the on-device default
- * fails with error 12 where no offline language pack is installed), the
- * transcript sends itself when recognition ends, and the reply is shown
- * here and read aloud with the device TTS. Everything else stays in
- * [ControlActivity], one tap away.
+ * Echo fork home screen, in the echo-muse style: gradient stage, big clock
+ * beside an animated Muse avatar, one talk button, the conversation
+ * underneath. Tap to talk; recognition uses the online engine (the
+ * on-device default fails with error 12 where no offline language pack is
+ * installed), the transcript sends itself when recognition ends, and the
+ * reply is shown here and read aloud with the device TTS while the avatar
+ * speaks. Everything else stays in [ControlActivity], one tap away.
  */
 class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListener {
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private lateinit var avatar: MuseAvatarView
     private lateinit var connection: TextView
     private lateinit var status: TextView
     private lateinit var transcript: TextView
@@ -60,9 +63,10 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         tts = TextToSpeech(this, this)
 
+        val wide = resources.configuration.screenWidthDp >= 600
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(getColor(R.color.bg))
+            setBackgroundResource(R.drawable.echo_bg)
             setPadding(dp(32), dp(20), dp(32), dp(24))
         }
         val top = LinearLayout(this).apply {
@@ -78,7 +82,7 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = 0; marginEnd = dp(8) }
             setOnClickListener {
                 speakReply = !speakReply
-                if (!speakReply) tts?.stop()
+                if (!speakReply) { tts?.stop(); avatar.state = MuseAvatarView.State.IDLE }
                 updateSoundButton()
             }
         }
@@ -89,53 +93,80 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
         })
         root.addView(top)
 
-        root.addView(TextClock(this).apply {
+        // Hero: clock and date beside the avatar on a wide screen, stacked on a narrow one.
+        val hero = LinearLayout(this).apply {
+            orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        val clockColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            if (wide) layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        clockColumn.addView(TextClock(this).apply {
             format24Hour = "HH:mm"
             format12Hour = "h:mm"
-            textSize = 96f
+            textSize = if (wide) 110f else 72f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             setTextColor(getColor(R.color.ink))
             gravity = Gravity.CENTER
             includeFontPadding = false
-            setPadding(0, dp(12), 0, 0)
         })
-        root.addView(TextClock(this).apply {
+        clockColumn.addView(TextClock(this).apply {
             val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMMd")
             format24Hour = pattern
             format12Hour = pattern
             textSize = 20f
             setTextColor(getColor(R.color.ink_dim))
             gravity = Gravity.CENTER
-            setPadding(0, dp(4), 0, dp(8))
+            setPadding(0, dp(4), 0, 0)
         })
+        hero.addView(clockColumn)
+        avatar = MuseAvatarView(this).apply {
+            contentDescription = getString(R.string.app_name)
+            layoutParams = if (wide) LinearLayout.LayoutParams(0, dp(300), 1f)
+                           else LinearLayout.LayoutParams(dp(220), dp(220))
+        }
+        hero.addView(avatar)
+        root.addView(hero)
 
         status = Ui.bodyText(this, 16f).apply {
             gravity = Gravity.CENTER
             setTextColor(getColor(R.color.accent))
             text = getString(R.string.echo_ready)
+            setPadding(0, dp(8), 0, dp(8))
         }
         root.addView(status)
 
-        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.echo_card)
+            setPadding(dp(24), dp(16), dp(24), dp(16))
+        }
         transcript = Ui.bodyText(this, 18f).apply {
             setTextColor(getColor(R.color.ink_dim))
             gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, dp(8))
         }
-        texts.addView(transcript)
+        card.addView(transcript)
         reply = Ui.bodyText(this, 24f).apply {
             setTextColor(getColor(R.color.ink))
             gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, 0)
         }
-        texts.addView(reply)
+        card.addView(reply)
         root.addView(ScrollView(this).apply {
             isFillViewport = true
-            addView(texts)
-        }, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(card)
+        }, LinearLayout.LayoutParams(-1, 0, 1f).apply { bottomMargin = dp(16) })
 
-        talk = Ui.primaryButton(this, getString(R.string.echo_talk)).apply {
+        talk = Button(this).apply {
+            text = getString(R.string.echo_talk)
             textSize = 24f
-            minHeight = dp(96)
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            isAllCaps = false
+            setTextColor(getColor(R.color.accent_ink))
+            setBackgroundResource(R.drawable.echo_talk)
+            minHeight = dp(88)
             layoutParams = LinearLayout.LayoutParams(-1, -2)
             setOnClickListener { if (listening) recognizer?.stopListening() else startListening() }
         }
@@ -143,7 +174,7 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
 
         setContentView(android.widget.FrameLayout(this).apply {
             fitsSystemWindows = true
-            setBackgroundColor(getColor(R.color.bg))
+            setBackgroundResource(R.drawable.echo_bg)
             addView(root, android.widget.FrameLayout.LayoutParams(-1, -1))
         })
         updateSoundButton()
@@ -172,6 +203,7 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
         }
         if (!Hardware.recognizerAvailable(this)) { status.setText(R.string.voice_unavailable); return }
         tts?.stop()
+        avatar.state = MuseAvatarView.State.IDLE
         status.setText(R.string.echo_starting)
         WakeWord.pause(WakeWord.SPEECH_SCREEN) { free ->
             if (listening) return@pause
@@ -192,6 +224,7 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
                 // Online on purpose: the on-device default is error 12 without an offline pack.
                 .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false))
             listening = true
+            avatar.state = MuseAvatarView.State.LISTENING
             talk.text = getString(R.string.echo_listening)
             status.setText(R.string.voice_recording)
         } catch (_: Exception) { status.setText(R.string.voice_unavailable) }
@@ -200,12 +233,14 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
     private fun ended() {
         listening = false
         talk.text = getString(R.string.echo_talk)
+        if (!sending) avatar.state = MuseAvatarView.State.IDLE
         WakeWord.resume(WakeWord.SPEECH_SCREEN)
     }
 
     private fun send(text: String) {
         sending = true
         talk.isEnabled = false
+        avatar.state = MuseAvatarView.State.THINKING
         status.setText(R.string.chat_answering)
         reply.text = ""
         DeviceBridge.current?.emit("voice.text", JSONObject().put("text", text.take(1000)))
@@ -217,19 +252,22 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
                 val answer = ChatClient.replyText(result).ifBlank { getString(R.string.chat_no_reply) }
                 reply.text = answer
                 status.text = getString(R.string.echo_ready)
-                speak(answer)
+                if (!speak(answer)) avatar.state = MuseAvatarView.State.IDLE
             } else {
+                avatar.state = MuseAvatarView.State.IDLE
                 status.text = getString(R.string.chat_failed,
                     ErrorText.safe(this, result.optString("error", getString(R.string.err_no_detail))))
             }
         }
     }
 
-    private fun speak(text: String) {
-        if (!speakReply || !ttsReady) return
+    /** True when the reply is being read aloud; the avatar speaks until the utterance ends. */
+    private fun speak(text: String): Boolean {
+        if (!speakReply || !ttsReady) return false
         // Read the words, not the markdown around them.
         val plain = text.replace(Regex("[*#`>_~]"), "").replace(Regex("\\[(.*?)]\\(.*?\\)"), "$1")
-        tts?.speak(plain, TextToSpeech.QUEUE_FLUSH, null, "echo-reply")
+        avatar.state = MuseAvatarView.State.SPEAKING
+        return tts?.speak(plain, TextToSpeech.QUEUE_FLUSH, null, "echo-reply") == TextToSpeech.SUCCESS
     }
 
     override fun onInit(statusCode: Int) {
@@ -238,6 +276,14 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
             tts?.setLanguage(Locale.getDefault())
         }
+        tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) {
+                handler.post { if (!listening && !sending) avatar.state = MuseAvatarView.State.IDLE }
+            }
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) = onDone(utteranceId)
+        })
         ttsReady = true
     }
 
@@ -248,10 +294,10 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
     }
 
     override fun onResults(results: Bundle) {
-        ended()
         val text = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim()
         transcript.text = text
-        if (text.isEmpty()) status.setText(R.string.echo_no_speech) else send(text)
+        if (text.isEmpty()) { ended(); status.setText(R.string.echo_no_speech) }
+        else { sending = true; ended(); send(text) }
     }
 
     override fun onPartialResults(results: Bundle) {
