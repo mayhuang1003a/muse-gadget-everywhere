@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Japanese. The comments that say where each string shows are in values/strings.xml. -->
 <resources>
-    <string name="app_name">Muse Gadget Everywhere</string>
+    <string name="app_name">Muse Echo</string>
     <string name="err_no_detail">詳細情報なし</string>
 
     <!-- PairActivity -->
