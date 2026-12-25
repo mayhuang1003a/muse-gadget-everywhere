@@ -38,11 +38,12 @@ class VoiceActivity : Activity(), RecognitionListener {
         offline = CheckBox(this).apply {
             text = getString(R.string.voice_offline)
             setTextColor(getColor(R.color.ink))
-            isChecked = localAvailable
+            // Echo fork: online by default. On-device first is error 12 where no offline pack is installed.
+            isChecked = false
             isEnabled = localAvailable
         }
         content.addView(offline)
-        ready = getString(if (localAvailable) R.string.voice_local_ready else R.string.voice_engine_online)
+        ready = getString(R.string.voice_engine_online)
         status = Ui.bodyText(this).apply { text = ready }
         content.addView(status)
         transcript = EditText(this).apply {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Traditional Chinese (Taiwan). The comments that say where each string shows are in values/strings.xml. -->
 <resources>
-    <string name="app_name">Muse Gadget Everywhere</string>
+    <string name="app_name">Muse Echo</string>
     <string name="err_no_detail">沒有詳細資訊</string>
 
     <!-- PairActivity -->
@@ -686,4 +686,17 @@
     <string name="error_alarm_label">名稱不能超過 100 個字元</string>
     <string name="error_alarm_count">鬧鐘和計時器最多只能設定 %1$d 個</string>
     <string name="error_timer_seconds">秒數須介於 1 到 %1$d 之間</string>
+    <string name="echo_talk">按一下說話</string>
+    <string name="echo_listening">聆聽中…按一下結束</string>
+    <string name="echo_ready">按按鈕跟 Muse 說話</string>
+    <string name="echo_starting">準備中…</string>
+    <string name="echo_no_speech">沒聽清楚，再試一次</string>
+    <string name="echo_settings">設定</string>
+    <string name="echo_sound_on">聲音開</string>
+    <string name="echo_sound_off">聲音關</string>
+    <string name="echo_avatar_loaded">頭像已載入</string>
+    <string name="echo_avatar_failed">這個頭像 zip 載入失敗</string>
+    <string name="echo_voice">聲音</string>
+    <string name="echo_voice_sample">你好，我是 Muse，這是我的聲音。</string>
+    <string name="echo_voice_unavailable">目前沒有可選的聲音</string>
 </resources>

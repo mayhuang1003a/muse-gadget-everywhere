@@ -75,16 +75,22 @@
         android:banner="@drawable/banner"
         android:label="@string/app_name"
         android:theme="@android:style/Theme.Material.NoActionBar">
+        <!-- Echo fork: the clock-and-talk screen is the front door; ControlActivity keeps every other function. -->
         <activity
-            android:name=".ControlActivity"
+            android:name=".EchoActivity"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ControlActivity"
+            android:exported="true"
+            android:launchMode="singleTop" />
         <activity
             android:name=".ShareActivity"
             android:exported="true"

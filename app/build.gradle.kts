@@ -107,6 +107,11 @@ android {
         debug {
             // en-XA (long, accented) and ar-XB (right to left) show layouts a translation would break.
             isPseudoLocalesEnabled = true
+            // Echo fork: install beside the upstream release instead of replacing it.
+            // Debug signing differs from the published key, so a distinct
+            // applicationId is what makes side-by-side testing possible.
+            applicationIdSuffix = ".echo"
+            versionNameSuffix = "-echo11"
         }
         release {
             isMinifyEnabled = false
