@@ -64,41 +64,42 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         tts = TextToSpeech(this, this)
 
-        // Landscape stage like echo-muse: avatar circle on the left,
-        // clock, conversation and the talk pill on the right.
+        // Landscape layout: clock top-left, controls top-right, avatar
+        // below the clock, conversation filling the right, talk pill
+        // centered at the bottom.
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundResource(R.drawable.echo_bg)
-            setPadding(dp(28), dp(20), dp(28), dp(20))
-        }
-        avatar = MuseAvatarView(this).apply {
-            contentDescription = getString(R.string.app_name)
-            layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
-            // Long-press imports owner-generated avatar sprite sheets (zip).
-            setOnLongClickListener {
-                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("application/zip"), 2)
-                true
-            }
-        }
-        root.addView(avatar)
-
-        val side = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -1, 1.15f).apply { marginStart = dp(24) }
+            setBackgroundResource(R.drawable.echo_bg)
+            setPadding(dp(24), dp(14), dp(24), dp(14))
         }
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        connection = Ui.bodyText(this, 14f).apply {
+        top.addView(TextClock(this).apply {
+            format24Hour = "HH:mm"
+            format12Hour = "h:mm"
+            textSize = 34f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            setTextColor(getColor(R.color.ink))
+            includeFontPadding = false
+        })
+        top.addView(TextClock(this).apply {
+            val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMMd")
+            format24Hour = pattern
+            format12Hour = pattern
+            textSize = 16f
             setTextColor(getColor(R.color.ink_dim))
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            setPadding(dp(12), 0, 0, 0)
+        })
+        connection = Ui.bodyText(this, 13f).apply {
+            setTextColor(getColor(R.color.ink_dim))
+            gravity = Gravity.END
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(10) }
         }
         top.addView(connection)
         soundButton = Ui.secondaryButton(this, "").apply {
-            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = 0; marginEnd = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = 0; marginEnd = dp(6) }
             setOnClickListener {
                 speakReply = !speakReply
                 if (!speakReply) { tts?.stop(); avatar.state = MuseAvatarView.State.IDLE }
@@ -107,55 +108,52 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
         }
         top.addView(soundButton)
         top.addView(Ui.secondaryButton(this, getString(R.string.echo_voice)).apply {
-            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = 0; marginEnd = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = 0; marginEnd = dp(6) }
             setOnClickListener { pickVoice() }
         })
         top.addView(Ui.secondaryButton(this, getString(R.string.echo_settings)).apply {
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = 0 }
             setOnClickListener { startActivity(Intent(this@EchoActivity, ControlActivity::class.java)) }
         })
-        side.addView(top)
+        root.addView(top)
 
-        val clockRow = LinearLayout(this).apply {
+        val middle = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.BOTTOM
-            setPadding(0, dp(10), 0, 0)
+            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
         }
-        clockRow.addView(TextClock(this).apply {
-            format24Hour = "HH:mm"
-            format12Hour = "h:mm"
-            textSize = 44f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            setTextColor(getColor(R.color.ink))
-            includeFontPadding = false
-        })
-        clockRow.addView(TextClock(this).apply {
-            val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMMd")
-            format24Hour = pattern
-            format12Hour = pattern
-            textSize = 18f
-            setTextColor(getColor(R.color.ink_dim))
-            setPadding(dp(14), 0, 0, dp(8))
-        })
-        side.addView(clockRow)
+        avatar = MuseAvatarView(this).apply {
+            contentDescription = getString(R.string.app_name)
+            layoutParams = LinearLayout.LayoutParams(0, -1, 0.85f)
+            // Long-press imports owner-generated avatar sprite sheets (zip).
+            setOnLongClickListener {
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/zip"), 2)
+                true
+            }
+        }
+        middle.addView(avatar)
 
-        status = Ui.bodyText(this, 16f).apply {
+        val side = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -1, 1.15f).apply { marginStart = dp(20) }
+        }
+        status = Ui.bodyText(this, 15f).apply {
             setTextColor(getColor(R.color.accent))
             text = getString(R.string.echo_ready)
-            setPadding(0, dp(10), 0, dp(4))
+            setPadding(0, dp(6), 0, dp(2))
         }
         side.addView(status)
-
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        transcript = Ui.bodyText(this, 18f).apply {
+        transcript = Ui.bodyText(this, 16f).apply {
             setTextColor(getColor(R.color.ink_dim))
         }
         card.addView(transcript)
-        reply = Ui.bodyText(this, 26f).apply {
+        reply = Ui.bodyText(this, 19f).apply {
             setTextColor(getColor(R.color.ink))
-            setPadding(0, dp(8), 0, 0)
+            setPadding(0, dp(6), 0, dp(6))
         }
         card.addView(reply)
         scroll = ScrollView(this).apply {
@@ -163,23 +161,24 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
             addView(card)
         }
         side.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        middle.addView(side)
+        root.addView(middle)
 
         talk = Button(this).apply {
             text = getString(R.string.echo_talk)
-            textSize = 22f
+            textSize = 20f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAllCaps = false
             setTextColor(getColor(R.color.ink))
             setBackgroundResource(R.drawable.echo_talk)
-            minHeight = dp(72)
-            layoutParams = LinearLayout.LayoutParams(dp(300), -2).apply {
-                gravity = Gravity.END
-                topMargin = dp(12)
+            minHeight = dp(60)
+            layoutParams = LinearLayout.LayoutParams(dp(280), -2).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(10)
             }
             setOnClickListener { if (listening) recognizer?.stopListening() else startListening() }
         }
-        side.addView(talk)
-        root.addView(side)
+        root.addView(talk)
 
         setContentView(android.widget.FrameLayout(this).apply {
             fitsSystemWindows = true
