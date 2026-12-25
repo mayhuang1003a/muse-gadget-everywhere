@@ -686,4 +686,12 @@
     <string name="error_alarm_label">名稱不能超過 100 個字元</string>
     <string name="error_alarm_count">鬧鐘和計時器最多只能設定 %1$d 個</string>
     <string name="error_timer_seconds">秒數須介於 1 到 %1$d 之間</string>
+    <string name="echo_talk">按一下說話</string>
+    <string name="echo_listening">聆聽中…按一下結束</string>
+    <string name="echo_ready">按按鈕跟 Muse 說話</string>
+    <string name="echo_starting">準備中…</string>
+    <string name="echo_no_speech">沒聽清楚，再試一次</string>
+    <string name="echo_settings">設定</string>
+    <string name="echo_sound_on">聲音開</string>
+    <string name="echo_sound_off">聲音關</string>
 </resources>
