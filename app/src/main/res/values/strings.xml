@@ -905,4 +905,7 @@
     <string name="echo_sound_off">Sound off</string>
     <string name="echo_avatar_loaded">Avatar loaded</string>
     <string name="echo_avatar_failed">Could not load that avatar zip</string>
+    <string name="echo_voice">Voice</string>
+    <string name="echo_voice_sample">Hi, I am Muse. This is my voice.</string>
+    <string name="echo_voice_unavailable">No voices available yet</string>
 </resources>

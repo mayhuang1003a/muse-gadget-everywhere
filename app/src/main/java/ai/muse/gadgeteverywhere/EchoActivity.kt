@@ -105,6 +105,10 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
             }
         }
         top.addView(soundButton)
+        top.addView(Ui.secondaryButton(this, getString(R.string.echo_voice)).apply {
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = 0; marginEnd = dp(8) }
+            setOnClickListener { pickVoice() }
+        })
         top.addView(Ui.secondaryButton(this, getString(R.string.echo_settings)).apply {
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = 0 }
             setOnClickListener { startActivity(Intent(this@EchoActivity, ControlActivity::class.java)) }
@@ -182,6 +186,27 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
         })
         updateSoundButton()
         updateConnection()
+    }
+
+    /** Choose among the device TTS voices; Chinese voices first, tap to hear. */
+    private fun pickVoice() {
+        val engine = tts
+        if (!ttsReady || engine == null) { status.setText(R.string.echo_voice_unavailable); return }
+        val all = engine.voices?.toList().orEmpty()
+        val chinese = all.filter { it.locale.language == "zh" }
+        val voices = (chinese.ifEmpty { all }).sortedBy { it.name }
+        if (voices.isEmpty()) { status.setText(R.string.echo_voice_unavailable); return }
+        val labels = voices.map { "${it.name} (${it.locale.toLanguageTag()})" }.toTypedArray()
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.echo_voice)
+            .setItems(labels) { _, which ->
+                val voice = voices[which]
+                engine.voice = voice
+                prefs.edit().putString("voice_name", voice.name).apply()
+                engine.speak(getString(R.string.echo_voice_sample),
+                    TextToSpeech.QUEUE_FLUSH, null, "echo-voice-sample")
+            }
+            .show()
     }
 
     private fun updateSoundButton() {
@@ -278,6 +303,10 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
         val result = tts?.setLanguage(Locale.TAIWAN)
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
             tts?.setLanguage(Locale.getDefault())
+        }
+        val savedVoice = prefs.getString("voice_name", null)
+        if (savedVoice != null) {
+            tts?.voices?.firstOrNull { it.name == savedVoice }?.let { tts?.voice = it }
         }
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}

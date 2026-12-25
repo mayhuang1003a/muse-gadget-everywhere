@@ -696,4 +696,7 @@
     <string name="echo_sound_off">音声オフ</string>
     <string name="echo_avatar_loaded">アバターを読み込みました</string>
     <string name="echo_avatar_failed">そのアバター zip を読み込めませんでした</string>
+    <string name="echo_voice">声</string>
+    <string name="echo_voice_sample">こんにちは、Museです。これが私の声です。</string>
+    <string name="echo_voice_unavailable">選べる声がまだありません</string>
 </resources>
