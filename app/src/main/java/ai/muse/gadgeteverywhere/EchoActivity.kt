@@ -63,11 +63,22 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         tts = TextToSpeech(this, this)
 
-        val wide = resources.configuration.screenWidthDp >= 600
+        // Landscape stage like echo-muse: avatar circle on the left,
+        // clock, conversation and the talk pill on the right.
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
             setBackgroundResource(R.drawable.echo_bg)
-            setPadding(dp(32), dp(20), dp(32), dp(24))
+            setPadding(dp(28), dp(20), dp(28), dp(20))
+        }
+        avatar = MuseAvatarView(this).apply {
+            contentDescription = getString(R.string.app_name)
+            layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+        }
+        root.addView(avatar)
+
+        val side = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -1, 1.15f).apply { marginStart = dp(24) }
         }
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -91,86 +102,71 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = 0 }
             setOnClickListener { startActivity(Intent(this@EchoActivity, ControlActivity::class.java)) }
         })
-        root.addView(top)
+        side.addView(top)
 
-        // Hero: clock and date beside the avatar on a wide screen, stacked on a narrow one.
-        val hero = LinearLayout(this).apply {
-            orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+        val clockRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.BOTTOM
+            setPadding(0, dp(10), 0, 0)
         }
-        val clockColumn = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            if (wide) layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        }
-        clockColumn.addView(TextClock(this).apply {
+        clockRow.addView(TextClock(this).apply {
             format24Hour = "HH:mm"
             format12Hour = "h:mm"
-            textSize = if (wide) 110f else 72f
+            textSize = 56f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             setTextColor(getColor(R.color.ink))
-            gravity = Gravity.CENTER
             includeFontPadding = false
         })
-        clockColumn.addView(TextClock(this).apply {
+        clockRow.addView(TextClock(this).apply {
             val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMMd")
             format24Hour = pattern
             format12Hour = pattern
-            textSize = 20f
+            textSize = 18f
             setTextColor(getColor(R.color.ink_dim))
-            gravity = Gravity.CENTER
-            setPadding(0, dp(4), 0, 0)
+            setPadding(dp(14), 0, 0, dp(8))
         })
-        hero.addView(clockColumn)
-        avatar = MuseAvatarView(this).apply {
-            contentDescription = getString(R.string.app_name)
-            layoutParams = if (wide) LinearLayout.LayoutParams(0, dp(300), 1f)
-                           else LinearLayout.LayoutParams(dp(220), dp(220))
-        }
-        hero.addView(avatar)
-        root.addView(hero)
+        side.addView(clockRow)
 
         status = Ui.bodyText(this, 16f).apply {
-            gravity = Gravity.CENTER
             setTextColor(getColor(R.color.accent))
             text = getString(R.string.echo_ready)
-            setPadding(0, dp(8), 0, dp(8))
+            setPadding(0, dp(10), 0, dp(4))
         }
-        root.addView(status)
+        side.addView(status)
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.echo_card)
-            setPadding(dp(24), dp(16), dp(24), dp(16))
         }
         transcript = Ui.bodyText(this, 18f).apply {
             setTextColor(getColor(R.color.ink_dim))
-            gravity = Gravity.CENTER
         }
         card.addView(transcript)
-        reply = Ui.bodyText(this, 24f).apply {
+        reply = Ui.bodyText(this, 26f).apply {
             setTextColor(getColor(R.color.ink))
-            gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, 0)
         }
         card.addView(reply)
-        root.addView(ScrollView(this).apply {
+        side.addView(ScrollView(this).apply {
             isFillViewport = true
             addView(card)
-        }, LinearLayout.LayoutParams(-1, 0, 1f).apply { bottomMargin = dp(16) })
+        }, LinearLayout.LayoutParams(-1, 0, 1f))
 
         talk = Button(this).apply {
             text = getString(R.string.echo_talk)
-            textSize = 24f
+            textSize = 22f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAllCaps = false
-            setTextColor(getColor(R.color.accent_ink))
+            setTextColor(getColor(R.color.ink))
             setBackgroundResource(R.drawable.echo_talk)
-            minHeight = dp(88)
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
+            minHeight = dp(72)
+            layoutParams = LinearLayout.LayoutParams(dp(300), -2).apply {
+                gravity = Gravity.END
+                topMargin = dp(12)
+            }
             setOnClickListener { if (listening) recognizer?.stopListening() else startListening() }
         }
-        root.addView(talk)
+        side.addView(talk)
+        root.addView(side)
 
         setContentView(android.widget.FrameLayout(this).apply {
             fitsSystemWindows = true
