@@ -694,4 +694,6 @@
     <string name="echo_settings">設定</string>
     <string name="echo_sound_on">音声オン</string>
     <string name="echo_sound_off">音声オフ</string>
+    <string name="echo_avatar_loaded">アバターを読み込みました</string>
+    <string name="echo_avatar_failed">そのアバター zip を読み込めませんでした</string>
 </resources>

@@ -111,7 +111,7 @@ android {
             // Debug signing differs from the published key, so a distinct
             // applicationId is what makes side-by-side testing possible.
             applicationIdSuffix = ".echo"
-            versionNameSuffix = "-echo6"
+            versionNameSuffix = "-echo7"
         }
         release {
             isMinifyEnabled = false

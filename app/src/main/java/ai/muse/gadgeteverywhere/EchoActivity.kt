@@ -73,6 +73,13 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
         avatar = MuseAvatarView(this).apply {
             contentDescription = getString(R.string.app_name)
             layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+            // Long-press imports owner-generated avatar sprite sheets (zip).
+            setOnLongClickListener {
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/zip"), 2)
+                true
+            }
         }
         root.addView(avatar)
 
@@ -281,6 +288,37 @@ class EchoActivity : Activity(), RecognitionListener, TextToSpeech.OnInitListene
             override fun onError(utteranceId: String?) = onDone(utteranceId)
         })
         ttsReady = true
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 2 || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        Thread {
+            var ok = false
+            try {
+                val dir = java.io.File(filesDir, "muse-avatar").apply { mkdirs() }
+                val wanted = setOf("manifest.json", "idle.png", "listening.png", "thinking.png", "talking.png")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    java.util.zip.ZipInputStream(input).use { zip ->
+                        var entry = zip.nextEntry
+                        while (entry != null) {
+                            val name = entry.name.substringAfterLast('/')
+                            if (name in wanted) {
+                                java.io.File(dir, name).outputStream().use { zip.copyTo(it) }
+                                ok = true
+                            }
+                            entry = zip.nextEntry
+                        }
+                    }
+                }
+            } catch (_: Exception) { ok = false }
+            handler.post {
+                avatar.reload()
+                status.text = getString(
+                    if (ok && avatar.hasSprites) R.string.echo_avatar_loaded else R.string.echo_avatar_failed)
+            }
+        }.start()
     }
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
