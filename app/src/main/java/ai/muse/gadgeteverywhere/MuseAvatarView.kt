@@ -83,10 +83,10 @@ class MuseAvatarView(context: Context) : View(context) {
         val frame = ((now * fps / 1000f).toInt() % sheet.frames)
         val srcX = (frame % sheet.columns) * cell
         val srcY = (frame / sheet.columns) * cell
-        val side = minOf(width, height) * 0.92f
+        val side = minOf(width, height) * 1.02f
         val left = (width - side) / 2f
         val top = (height - side) / 2f
-        paint.isFilterBitmap = false
+        paint.isFilterBitmap = cell > 128
         canvas.drawBitmap(sheet.bitmap,
             Rect(srcX, srcY, srcX + cell, srcY + cell),
             RectF(left, top, left + side, top + side), paint)
@@ -110,11 +110,22 @@ class MuseAvatarView(context: Context) : View(context) {
             }
         }
 
-        // Pale circle backdrop.
-        paint.shader = RadialGradient(cx, cy - circleR * 0.3f, circleR * 1.3f,
-            intArrayOf(0xFFF4EEF8.toInt(), 0xFFDCD2EA.toInt()), null, Shader.TileMode.CLAMP)
+        // Dark tech circle backdrop with a glowing rim and dotted ring.
+        paint.shader = RadialGradient(cx, cy - circleR * 0.35f, circleR * 1.35f,
+            intArrayOf(0xFF2E4470.toInt(), 0xFF131B30.toInt()), null, Shader.TileMode.CLAMP)
         canvas.drawCircle(cx, cy, circleR, paint)
         paint.shader = null
+        ring.strokeWidth = circleR * 0.012f
+        ring.alpha = 200
+        canvas.drawCircle(cx, cy, circleR * 0.985f, ring)
+        paint.color = 0xFF7FD4FF.toInt()
+        for (i in 0 until 48) {
+            val a = i / 48f * 2f * Math.PI.toFloat() + now / 9000f
+            paint.alpha = 90
+            canvas.drawCircle(cx + kotlin.math.cos(a) * circleR * 0.9f,
+                cy + kotlin.math.sin(a) * circleR * 0.9f, circleR * 0.008f, paint)
+        }
+        paint.alpha = 255
 
         val sheet = sheets[state] ?: sheets[State.IDLE]
         if (sheet != null && drawSprite(canvas, sheet, now)) {
